@@ -1,0 +1,19 @@
+{
+  "services": {
+    "launch_app": {
+      "service": "mdi:application-export"
+    },
+    "speak_tts": {
+      "service": "mdi:text-to-speech"
+    },
+    "play_chime": {
+      "service": "mdi:bell-ring-outline"
+    },
+    "set_blackout": {
+      "service": "mdi:eye-off-outline"
+    },
+    "trigger_routine": {
+      "service": "mdi:flash-outline"
+    }
+  }
+}

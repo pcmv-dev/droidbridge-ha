@@ -1,0 +1,42 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add DroidBridge Device",
+        "description": "Pair an Android panel or phone directly over Home Assistant's WebSocket endpoint (no MQTT broker required). Enter the same Device ID and Bearer Token in the DroidBridge Android app.",
+        "data": {
+          "device_id": "Device ID",
+          "device_name": "Device Name",
+          "token": "Bearer Token"
+        },
+        "data_description": {
+          "device_id": "Lowercase identifier used in the WebSocket URL (/api/droidbridge/ws/<device_id>).",
+          "device_name": "Friendly device name in Home Assistant.",
+          "token": "Per-device secret token (pre-generated; save this for the Android app)."
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "This DroidBridge device is already configured."
+    },
+    "error": {
+      "invalid_device_id": "Device ID must contain at least one letter or digit.",
+      "invalid_token": "Bearer token must be at least 12 characters long."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "DroidBridge Options",
+        "description": "Update the friendly name or rotate the bearer token for this device.",
+        "data": {
+          "device_name": "Device Name",
+          "token": "Bearer Token"
+        }
+      }
+    },
+    "error": {
+      "invalid_token": "Bearer token must be at least 12 characters long."
+    }
+  }
+}

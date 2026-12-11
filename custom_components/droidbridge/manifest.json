@@ -1,0 +1,11 @@
+{
+  "domain": "droidbridge",
+  "name": "DroidBridge",
+  "codeowners": ["@pcmv-dev"],
+  "config_flow": true,
+  "dependencies": ["http"],
+  "documentation": "https://github.com/pcmv-dev/droidbridge-ha",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/pcmv-dev/droidbridge-ha/issues",
+  "version": "0.1.0"
+}

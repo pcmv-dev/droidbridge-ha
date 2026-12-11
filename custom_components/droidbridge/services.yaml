@@ -1,0 +1,121 @@
+launch_app:
+  name: Launch app or URL
+  description: Open an installed Android app package (defaults to the pinned panel app) or open a URL.
+  fields:
+    device_id:
+      name: Device ID
+      description: Optional DroidBridge device ID (defaults to first configured device).
+      selector:
+        text:
+    entry_id:
+      name: Entry ID
+      selector:
+        text:
+    package_name:
+      name: Package name
+      description: Android package ID (e.g. net.oxog.phonebox.deskpanel).
+      selector:
+        text:
+    url:
+      name: URL
+      description: Optional HTTP/deep-link URL to open on the device.
+      selector:
+        text:
+
+speak_tts:
+  name: Speak text (TTS)
+  description: Speak a message on the Android device using local Text-to-Speech.
+  fields:
+    device_id:
+      name: Device ID
+      selector:
+        text:
+    entry_id:
+      name: Entry ID
+      selector:
+        text:
+    message:
+      name: Message
+      required: true
+      selector:
+        text:
+    volume:
+      name: Media volume (%)
+      description: Optional temporary or target media volume (0-100).
+      selector:
+        number:
+          min: 0
+          max: 100
+
+play_chime:
+  name: Play chime
+  description: Play a short notification chime on the Android device.
+  fields:
+    device_id:
+      name: Device ID
+      selector:
+        text:
+    entry_id:
+      name: Entry ID
+      selector:
+        text:
+    tone:
+      name: Tone
+      default: alert
+      selector:
+        select:
+          options:
+            - alert
+            - gentle
+            - double
+    volume:
+      name: Media volume (%)
+      selector:
+        number:
+          min: 0
+          max: 100
+
+set_blackout:
+  name: Set blackout curtain
+  description: Enable or disable the pure-black tap-to-dismiss AMOLED overlay.
+  fields:
+    device_id:
+      name: Device ID
+      selector:
+        text:
+    entry_id:
+      name: Entry ID
+      selector:
+        text:
+    enabled:
+      name: Enabled
+      required: true
+      default: true
+      selector:
+        boolean:
+
+trigger_routine:
+  name: Trigger Samsung Routine
+  description: Post a short-lived silent trigger notification for Samsung Modes & Routines (auto-cleared after 2 seconds).
+  fields:
+    device_id:
+      name: Device ID
+      selector:
+        text:
+    entry_id:
+      name: Entry ID
+      selector:
+        text:
+    tag:
+      name: Tag keyword
+      required: true
+      selector:
+        text:
+    title:
+      name: Notification title
+      selector:
+        text:
+    body:
+      name: Notification body
+      selector:
+        text:

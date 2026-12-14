@@ -108,4 +108,10 @@ async def async_setup_entry(
 ) -> None:
     """Set up DroidBridge switches from a config entry."""
     coordinator: DroidBridgeCoordinator = hass.data[DOMAIN]["entries"][entry.entry_id]
-    async_add_entities([DroidBridgeSwitch(coordinator, spec) for spec in _SWITCH_SPECS])
+    async_add_entities(
+        [
+            DroidBridgeSwitch(coordinator, spec)
+            for spec in _SWITCH_SPECS
+            if coordinator.is_control_exposed(spec.key)
+        ]
+    )

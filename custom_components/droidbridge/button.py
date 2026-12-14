@@ -68,6 +68,13 @@ class DroidBridgeButton(DroidBridgeEntity, ButtonEntity):
         await self._async_send(self._spec.action, dict(self._spec.params))
 
 
+_BUTTON_CONTROL_KEYS: dict[str, str] = {
+    "wake_launch_panel": "screen",
+    "sleep_screen": "screen",
+    "relaunch_pinned_app": "app_launch",
+}
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -75,4 +82,11 @@ async def async_setup_entry(
 ) -> None:
     """Set up DroidBridge buttons from a config entry."""
     coordinator: DroidBridgeCoordinator = hass.data[DOMAIN]["entries"][entry.entry_id]
-    async_add_entities([DroidBridgeButton(coordinator, spec) for spec in _BUTTON_SPECS])
+    async_add_entities(
+        [
+            DroidBridgeButton(coordinator, spec)
+            for spec in _BUTTON_SPECS
+            if (ctrl := _BUTTON_CONTROL_KEYS.get(spec.key)) is None
+            or coordinator.is_control_exposed(ctrl)
+        ]
+    )

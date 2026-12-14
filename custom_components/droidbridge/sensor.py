@@ -17,7 +17,6 @@ from homeassistant.const import (
     SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
     UnitOfElectricPotential,
     UnitOfTemperature,
-    UnitOfTime,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -115,10 +114,7 @@ _SENSOR_SPECS: tuple[_SensorSpec, ...] = (
         key="uptime",
         name="Uptime",
         icon="mdi:timer-outline",
-        value_fn=lambda c: c.state.get("uptime_s"),
-        device_class=SensorDeviceClass.DURATION,
-        state_class=SensorStateClass.TOTAL_INCREASING,
-        unit=UnitOfTime.SECONDS,
+        value_fn=lambda c: _format_uptime(c.state.get("uptime_s")),
         entity_category=EntityCategory.DIAGNOSTIC,
     ),
     _SensorSpec(
@@ -130,6 +126,26 @@ _SENSOR_SPECS: tuple[_SensorSpec, ...] = (
         always_available=True,
     ),
 )
+
+
+def _format_uptime(raw_seconds: Any) -> str | None:
+    """Format uptime seconds into a concise human-readable duration."""
+    if raw_seconds is None:
+        return None
+    try:
+        total = max(0, int(raw_seconds))
+    except (TypeError, ValueError):
+        return None
+    days, rem = divmod(total, 86400)
+    hours, rem = divmod(rem, 3600)
+    minutes, seconds = divmod(rem, 60)
+    if days > 0:
+        return f"{days}d {hours}h {minutes}m"
+    if hours > 0:
+        return f"{hours}h {minutes}m"
+    if minutes > 0:
+        return f"{minutes}m"
+    return f"{seconds}s"
 
 
 class DroidBridgeSensor(DroidBridgeEntity, SensorEntity):

@@ -18,8 +18,11 @@ from homeassistant.util import dt as dt_util
 from .const import (
     CONF_DEVICE_ID,
     CONF_DEVICE_NAME,
+    CONF_EXPOSED_CONTROLS,
     CONF_TOKEN,
+    CONTROL_ENTITY_KEYS,
     DEFAULT_CMD_TIMEOUT_S,
+    DOMAIN,
     HEARTBEAT_INTERVAL_S,
     PROTOCOL_VERSION,
 )
@@ -58,10 +61,19 @@ class DroidBridgeCoordinator:
         self.capabilities: dict[str, bool] = {}
         self.device_meta: dict[str, str] = {}
         self.last_seen: datetime | None = None
+        raw_exposed = entry.data.get(CONF_EXPOSED_CONTROLS)
+        self.exposed_controls: set[str] | None = (
+            {str(x) for x in raw_exposed} if isinstance(raw_exposed, list) else None
+        )
 
         self._ws: Any = None
         self._pending_cmds: dict[str, asyncio.Future[dict[str, Any]]] = {}
         self._listeners: set[Callable[[], None]] = set()
+        self._reload_pending: bool = False
+
+    def is_control_exposed(self, control_key: str) -> bool:
+        """Return True if the given control capability is exposed by the device."""
+        return self.exposed_controls is None or control_key in self.exposed_controls
 
     def verify_token(self, candidate: str | None) -> bool:
         """Validate a bearer token using constant-time comparison."""
@@ -150,6 +162,12 @@ class DroidBridgeCoordinator:
             self._handle_state(payload)
         elif msg_type == "cmd_ack":
             self._handle_cmd_ack(payload)
+        elif msg_type == "cleanup_entities":
+            raw_exposed = payload.get("exposed_controls")
+            if isinstance(raw_exposed, list):
+                self._apply_exposed_controls(raw_exposed, force_cleanup=True)
+            elif self.exposed_controls is not None:
+                self._apply_exposed_controls(sorted(self.exposed_controls), force_cleanup=True)
         elif msg_type == "ping":
             await self._send_json(
                 ws,
@@ -183,6 +201,8 @@ class DroidBridgeCoordinator:
                 "heartbeat_interval_s": HEARTBEAT_INTERVAL_S,
             },
         )
+        if "exposed_controls" in payload:
+            self._apply_exposed_controls(payload.get("exposed_controls"))
         self._notify_listeners()
 
     def _handle_state(self, payload: dict[str, Any]) -> None:
@@ -197,7 +217,60 @@ class DroidBridgeCoordinator:
             if key != "type":
                 updated[key] = value
         self.state = updated
+        if "exposed_controls" in payload:
+            self._apply_exposed_controls(payload.get("exposed_controls"))
         self._notify_listeners()
+
+    def _apply_exposed_controls(self, raw: Any, *, force_cleanup: bool = False) -> None:
+        if not isinstance(raw, list):
+            return
+        new_set = {str(x) for x in raw}
+        changed = self.exposed_controls != new_set
+        if not changed and not force_cleanup:
+            return
+        self.exposed_controls = new_set
+        try:
+            updated_data = {**self.entry.data, CONF_EXPOSED_CONTROLS: sorted(new_set)}
+            self.hass.config_entries.async_update_entry(self.entry, data=updated_data)
+        except Exception:
+            pass
+        if not self._reload_pending:
+            self._reload_pending = True
+            try:
+                self.hass.async_create_task(self.async_prune_and_reload())
+            except Exception:
+                self._reload_pending = False
+
+    async def async_prune_and_reload(self) -> None:
+        """Remove disabled control entities from HA's entity registry and reload the entry."""
+        try:
+            if self.exposed_controls is not None:
+                from homeassistant.helpers import entity_registry as er
+
+                registry = er.async_get(self.hass)
+                prefix = f"{DOMAIN}_{self.device_id}_"
+                all_controlled = {
+                    suffix
+                    for suffixes in CONTROL_ENTITY_KEYS.values()
+                    for suffix in suffixes
+                }
+                allowed = {
+                    suffix
+                    for ctrl in self.exposed_controls
+                    for suffix in CONTROL_ENTITY_KEYS.get(ctrl, ())
+                }
+                for ent in list(er.async_entries_for_config_entry(registry, self.entry.entry_id)):
+                    uid = ent.unique_id or ""
+                    if not uid.startswith(prefix):
+                        continue
+                    suffix = uid[len(prefix) :]
+                    if suffix in all_controlled and suffix not in allowed:
+                        registry.async_remove(ent.entity_id)
+            await self.hass.config_entries.async_reload(self.entry.entry_id)
+        except Exception:
+            _LOGGER.debug("Skipping entity prune/reload for %s", self.device_id, exc_info=True)
+        finally:
+            self._reload_pending = False
 
     def _handle_cmd_ack(self, payload: dict[str, Any]) -> None:
         self.last_seen = self._now_dt()

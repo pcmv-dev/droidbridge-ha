@@ -41,4 +41,5 @@ async def async_setup_entry(
 ) -> None:
     """Set up DroidBridge select entities from a config entry."""
     coordinator: DroidBridgeCoordinator = hass.data[DOMAIN]["entries"][entry.entry_id]
-    async_add_entities([DroidBridgeTransportModeSelect(coordinator)])
+    if coordinator.is_control_exposed("transport_mode"):
+        async_add_entities([DroidBridgeTransportModeSelect(coordinator)])

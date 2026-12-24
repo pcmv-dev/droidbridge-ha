@@ -69,28 +69,23 @@ class DroidBridgeConfigFlow(ConfigFlow, domain=DOMAIN):
 
         if user_input is not None:
             device_id = normalize_device_id(str(user_input.get(CONF_DEVICE_ID, "")))
-            token = str(user_input.get(CONF_TOKEN, "")).strip()
             device_name = str(user_input.get(CONF_DEVICE_NAME, "")).strip()
 
             if not device_id:
                 errors[CONF_DEVICE_ID] = "invalid_device_id"
-            elif len(token) < 12:
-                errors[CONF_TOKEN] = "invalid_token"
             else:
                 friendly_name = device_name or f"DroidBridge ({device_id})"
                 await self.async_set_unique_id(f"{DOMAIN}_{device_id}")
                 self._abort_if_unique_id_configured()
                 self._pending_device_id = device_id
                 self._pending_name = friendly_name
-                self._pending_token = token
+                self._pending_token = generate_device_token()
                 return await self.async_step_pair()
 
-        default_token = generate_device_token()
         schema = vol.Schema(
             {
                 vol.Required(CONF_DEVICE_ID): str,
                 vol.Optional(CONF_DEVICE_NAME, default=""): str,
-                vol.Required(CONF_TOKEN, default=default_token): str,
             }
         )
         return self.async_show_form(step_id="user", data_schema=schema, errors=errors)

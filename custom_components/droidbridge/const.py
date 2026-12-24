@@ -5,7 +5,7 @@ from __future__ import annotations
 from homeassistant.const import Platform
 
 DOMAIN = "droidbridge"
-VERSION = "0.3.0"
+VERSION = "0.3.1"
 PROTOCOL_VERSION = 1
 
 PLATFORMS: list[Platform] = [

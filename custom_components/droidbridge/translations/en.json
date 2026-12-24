@@ -10,7 +10,7 @@
           "token": "Bearer Token"
         },
         "data_description": {
-          "device_id": "Lowercase identifier used in the WebSocket URL (/api/droidbridge/ws/<device_id>).",
+          "device_id": "Lowercase identifier used in the WebSocket URL (e.g. pixel_tablet).",
           "device_name": "Friendly device name in Home Assistant.",
           "token": "Per-device secret token (pre-generated; save this for the Android app)."
         }

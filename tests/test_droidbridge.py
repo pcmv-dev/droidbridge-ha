@@ -97,6 +97,11 @@ def _install_stubs() -> None:
     ha_helpers = types.ModuleType("homeassistant.helpers")
     ha_dev_reg = types.ModuleType("homeassistant.helpers.device_registry")
     ha_dev_reg.DeviceInfo = dict
+    ha_network = types.ModuleType("homeassistant.helpers.network")
+    ha_network.get_url = lambda hass, allow_external=True, prefer_external=False: (
+        "https://ha.example.com" if prefer_external else "http://10.1.1.25:8123"
+    )
+    sys.modules["homeassistant.helpers.network"] = ha_network
 
     ha_entity = types.ModuleType("homeassistant.helpers.entity")
 
@@ -424,3 +429,13 @@ class DroidBridgeIntegrationTests(unittest.IsolatedAsyncioTestCase):
         req_bad_auth = types.SimpleNamespace(headers={"Authorization": "Bearer wrong"})
         resp_bad = await view.get(req_bad_auth, "tab_a9_plus")
         self.assertEqual(resp_bad.status, 401)
+
+    def test_config_flow_pairing_uri(self) -> None:
+        from custom_components.droidbridge.config_flow import build_pairing_uri
+
+        uri = build_pairing_uri(_FakeHass(), "pixel_tablet", "tok_123456789012")
+        self.assertTrue(uri.startswith("droidbridge://pair?"))
+        self.assertIn("device_id=pixel_tablet", uri)
+        self.assertIn("token=tok_123456789012", uri)
+        self.assertIn("local_url=http%3A%2F%2F10.1.1.25%3A8123", uri)
+        self.assertIn("remote_url=https%3A%2F%2Fha.example.com", uri)

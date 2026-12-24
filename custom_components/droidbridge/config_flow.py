@@ -45,12 +45,12 @@ def build_pairing_uri(hass: HomeAssistant, device_id: str, token: str) -> str:
 
 
 def render_qr_markdown(uri: str) -> str:
-    """Render a scannable SVG data-URI QR code in Markdown, or empty string if unavailable."""
+    """Render a scannable PNG data-URI QR code in Markdown, or empty string if unavailable."""
     try:
         import segno  # type: ignore[import-not-found]
     except ImportError:
         return ""
-    data_uri = segno.make(uri).svg_data_uri(scale=6, dark="#000000", light="#ffffff")
+    data_uri = segno.make(uri).png_data_uri(scale=6, dark="#000000", light="#ffffff")
     return f"![DroidBridge Pairing QR Code]({data_uri})"
 
 

@@ -45,12 +45,11 @@ def _resolve_coordinator(
     device_id: str | None = None,
 ) -> DroidBridgeCoordinator | None:
     store = _get_domain_store(hass)
-    if entry_id and entry_id in store["entries"]:
-        return store["entries"][entry_id]
+    if entry_id:
+        return store["entries"].get(entry_id)
     if device_id:
         norm = normalize_device_id(device_id)
-        if norm in store["by_device_id"]:
-            return store["by_device_id"][norm]
+        return store["by_device_id"].get(norm)
     return next(iter(store["entries"].values()), None)
 
 
@@ -85,7 +84,10 @@ async def _async_register_services(hass: HomeAssistant) -> None:
         await _async_dispatch_service_command(hass, call, "launch_app", params)
 
     async def handle_speak_tts(call: ServiceCall) -> None:
-        params: dict[str, Any] = {"message": str(call.data["message"])}
+        message = str(call.data.get("message") or "").strip()
+        if not message:
+            raise HomeAssistantError("DroidBridge speak_tts requires a non-empty 'message'")
+        params: dict[str, Any] = {"message": message}
         if "volume" in call.data and call.data["volume"] is not None:
             params["volume"] = int(call.data["volume"])
         await _async_dispatch_service_command(hass, call, "speak_tts", params)
@@ -103,7 +105,10 @@ async def _async_register_services(hass: HomeAssistant) -> None:
         await _async_dispatch_service_command(hass, call, "set_blackout", params)
 
     async def handle_trigger_routine(call: ServiceCall) -> None:
-        params: dict[str, Any] = {"tag": str(call.data["tag"])}
+        tag = str(call.data.get("tag") or "").strip()
+        if not tag:
+            raise HomeAssistantError("DroidBridge trigger_routine requires a non-empty 'tag'")
+        params: dict[str, Any] = {"tag": tag}
         for key in ("title", "body"):
             if key in call.data and call.data[key]:
                 params[key] = str(call.data[key])

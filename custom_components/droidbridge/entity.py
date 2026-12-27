@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from homeassistant.core import callback
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity
 
 from . import build_device_info
@@ -31,7 +32,11 @@ class DroidBridgeEntity(Entity):
         self._always_available = always_available
         self._attr_name = name
         self._attr_unique_id = f"{DOMAIN}_{coordinator.device_id}_{key}"
-        self._attr_device_info = build_device_info(coordinator)
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        """Return device metadata, reflecting updates received in hello frames."""
+        return build_device_info(self.coordinator)
 
     @property
     def available(self) -> bool:

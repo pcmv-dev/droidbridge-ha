@@ -146,6 +146,8 @@ class DroidBridgeCoordinator:
 
     async def async_process_raw_message(self, ws: Any, raw: str) -> None:
         """Parse and dispatch a single JSON WebSocket frame."""
+        if self._ws is not ws:
+            return
         try:
             payload = json.loads(raw)
         except json.JSONDecodeError:
@@ -229,19 +231,18 @@ class DroidBridgeCoordinator:
         if not changed and not force_cleanup:
             return
         self.exposed_controls = new_set
-        try:
-            updated_data = {**self.entry.data, CONF_EXPOSED_CONTROLS: sorted(new_set)}
-            self.hass.config_entries.async_update_entry(self.entry, data=updated_data)
-        except Exception:
-            pass
         if not self._reload_pending:
             self._reload_pending = True
             try:
-                self.hass.async_create_task(self.async_prune_and_reload())
+                self.hass.async_create_task(
+                    self.async_prune_and_reload(update_entry=changed, force_reload=force_cleanup)
+                )
             except Exception:
                 self._reload_pending = False
 
-    async def async_prune_and_reload(self) -> None:
+    async def async_prune_and_reload(
+        self, *, update_entry: bool = True, force_reload: bool = False
+    ) -> None:
         """Remove disabled control entities from HA's entity registry and reload the entry."""
         try:
             if self.exposed_controls is not None:
@@ -266,7 +267,16 @@ class DroidBridgeCoordinator:
                     suffix = uid[len(prefix) :]
                     if suffix in all_controlled and suffix not in allowed:
                         registry.async_remove(ent.entity_id)
-            await self.hass.config_entries.async_reload(self.entry.entry_id)
+
+            reloaded_by_update = False
+            if update_entry and self.exposed_controls is not None:
+                updated_data = {**self.entry.data, CONF_EXPOSED_CONTROLS: sorted(self.exposed_controls)}
+                if updated_data != self.entry.data:
+                    self.hass.config_entries.async_update_entry(self.entry, data=updated_data)
+                    reloaded_by_update = True
+
+            if force_reload and not reloaded_by_update:
+                await self.hass.config_entries.async_reload(self.entry.entry_id)
         except Exception:
             _LOGGER.debug("Skipping entity prune/reload for %s", self.device_id, exc_info=True)
         finally:
@@ -311,7 +321,12 @@ class DroidBridgeCoordinator:
             "params": params or {},
         }
         try:
-            await self._send_json(ws, message)
+            try:
+                await self._send_json(ws, message)
+            except Exception as err:
+                raise DroidBridgeCommandError(
+                    f"Failed to send '{action}' to {self.device_id}: {err}"
+                ) from err
             ack = await asyncio.wait_for(fut, timeout=timeout)
         finally:
             self._pending_cmds.pop(cmd_id, None)

@@ -439,3 +439,51 @@ class DroidBridgeIntegrationTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("token=tok_123456789012", uri)
         self.assertIn("local_url=http%3A%2F%2F10.1.1.25%3A8123", uri)
         self.assertIn("remote_url=https%3A%2F%2Fha.example.com", uri)
+
+    async def test_stale_socket_frames_ignored_and_send_error_wrapped(self) -> None:
+        coord = DroidBridgeCoordinator(_FakeHass(), _FakeEntry())
+        ws1 = _FakeWebSocket()
+        ws2 = _FakeWebSocket()
+
+        await coord.async_attach_websocket(ws1)
+        await coord.async_attach_websocket(ws2)
+
+        # Stale frame from ws1 must not overwrite ws2 or state
+        await coord.async_process_raw_message(
+            ws1, json.dumps({"type": "hello", "transport": "lan", "model": "OLD"})
+        )
+        self.assertIs(coord._ws, ws2)
+        self.assertNotIn("model", coord.device_meta)
+
+        # send_str failure raises DroidBridgeCommandError
+        await coord.async_process_raw_message(
+            ws2, json.dumps({"type": "hello", "transport": "lan", "model": "SM-X210"})
+        )
+
+        async def _broken_send(_raw: str) -> None:
+            raise ConnectionResetError("socket closed")
+
+        ws2.send_str = _broken_send  # type: ignore[method-assign]
+        with self.assertRaises(DroidBridgeCommandError):
+            await coord.async_send_command("refresh")
+        self.assertEqual(coord._pending_cmds, {})
+
+    def test_device_info_updates_after_hello_and_resolve_coordinator(self) -> None:
+        from custom_components.droidbridge import _resolve_coordinator
+
+        hass = _FakeHass()
+        coord = DroidBridgeCoordinator(hass, _FakeEntry())
+        hass.data[DOMAIN] = {
+            "entries": {"entry_tab": coord},
+            "by_device_id": {"tab_a9_plus": coord},
+        }
+
+        self.assertIs(_resolve_coordinator(hass), coord)
+        self.assertIs(_resolve_coordinator(hass, device_id="tab_a9_plus"), coord)
+        self.assertIsNone(_resolve_coordinator(hass, device_id="nonexistent_device"))
+        self.assertIsNone(_resolve_coordinator(hass, entry_id="nonexistent_entry"))
+
+        screen_switch = DroidBridgeSwitch(coord, _SWITCH_SPECS[0])
+        self.assertEqual(screen_switch.device_info["model"], "Android Panel")
+        coord.device_meta["model"] = "SM-X210"
+        self.assertEqual(screen_switch.device_info["model"], "SM-X210")

@@ -12,7 +12,7 @@ Official Home Assistant custom integration for the **[DroidBridge](https://githu
   - **Numbers:** `Brightness` (`%`), `Media Volume` (`%`), `Screen Timeout` (`s`)
   - **Select:** `Transport Mode` (`lan_only` / `remote_auto`)
   - **Buttons:** `Wake & Launch Panel`, `Sleep Screen`, `Relaunch Pinned App`, `Refresh Status`
-  - **Sensors:** `Battery Level`, `Battery Temperature`, `Battery Voltage`, `Charging State`, `Wi-Fi SSID`, `Wi-Fi Signal`, `IP Address`, `Active Transport`, `Foreground App`, `Uptime`, `Last Command`
+  - **Sensors:** `Battery Level`, `Battery Temperature`, `Battery Voltage`, `Charging State`, `Wi-Fi Signal`, `IP Address`, `Active Transport`, `Foreground App`, `Uptime`, `Last Command`
   - **Binary Sensors:** `Connected`, `Charging`, `Screen On`, `Device Locked`, `Permission Problem`
 - **Services:** `droidbridge.launch_app`, `droidbridge.speak_tts`, `droidbridge.play_chime`, `droidbridge.set_blackout`, `droidbridge.trigger_routine`
 

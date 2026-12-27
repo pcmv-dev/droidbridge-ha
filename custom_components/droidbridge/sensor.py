@@ -75,12 +75,6 @@ _SENSOR_SPECS: tuple[_SensorSpec, ...] = (
         value_fn=lambda c: c.state.get("charging_state"),
     ),
     _SensorSpec(
-        key="wifi_ssid",
-        name="Wi-Fi SSID",
-        icon="mdi:wifi",
-        value_fn=lambda c: c.state.get("wifi_ssid"),
-    ),
-    _SensorSpec(
         key="wifi_rssi",
         name="Wi-Fi Signal",
         icon="mdi:wifi-strength-3",

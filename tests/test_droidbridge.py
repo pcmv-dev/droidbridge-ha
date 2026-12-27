@@ -415,6 +415,7 @@ class DroidBridgeIntegrationTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(screen_switch.available)
         self.assertTrue(connected_bs.is_on)
         self.assertFalse(locked_bs.is_on)  # HA LOCK: False == locked
+        self.assertNotIn("wifi_ssid", {s.key for s in _SENSOR_SPECS})
 
     async def test_websocket_view_auth_and_lookup(self) -> None:
         hass = _FakeHass()
